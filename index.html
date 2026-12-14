@@ -85,7 +85,7 @@
                 </div>
                 <div class="min-w-0">
                     <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">マルチシナリオ投資・取り崩しシミュレーター</h1>
-                    <p class="hidden sm:block text-[11px] text-slate-400 truncate">各シナリオ10,000回モンテカルロ試算 ＆ 全世界株式（オルカン）過去実績バックテスト</p>
+                    <p class="hidden sm:block text-[11px] text-slate-400 truncate">各シナリオ10,000回モンテカルロ試算による資産推移・取り崩し比較</p>
                 </div>
             </div>
         </div>
@@ -340,19 +340,7 @@
             <!-- 右メインエリア：結果可視化（グラフ最優先） -->
             <main class="flex-1 min-w-0 w-full space-y-4">
 
-                <!-- モード切替タブ -->
-                <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5">
-                    <button type="button" id="tab-btn-mc" onclick="switchMainTab('mc')" class="py-2.5 px-3 rounded-xl bg-slate-900 text-white font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
-                        <span>モンテカルロ比較</span>
-                    </button>
-                    <button type="button" id="tab-btn-hist" onclick="switchMainTab('hist')" class="py-2.5 px-3 rounded-xl bg-transparent hover:bg-slate-100 text-slate-600 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <span>オルカン過去実績 (1972〜2025)</span>
-                    </button>
-                </div>
-
-                <!-- ================= TAB 1: モンテカルロ比較 ================= -->
+                <!-- モンテカルロ比較 -->
                 <div id="view-mc" class="space-y-4">
 
                     <!-- グラフカード（最上部） -->
@@ -482,114 +470,9 @@
                         </div>
                     </section>
                 </div>
-
-                <!-- ================= TAB 2: オルカン過去実績バックテスト ================= -->
-                <div id="view-hist" class="hidden space-y-4">
-
-                    <!-- 過去実績コントロール＆推移グラフ -->
-                    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-3.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">全世界株式（オルカン相当）開始年別バックテスト</h2>
-                                <p class="text-[11px] text-slate-500">1972〜2025年（54年間）の実測リターン＋FRB公式USD/JPY為替レート連動（左パネルの基本条件＆共通イベント反映）</p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                                <div class="inline-flex bg-slate-100 p-0.5 rounded-xl">
-                                    <button type="button" id="hist-curr-jpy" onclick="setHistCurrency('jpy')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">円換算(為替込)</button>
-                                    <button type="button" id="hist-curr-usd" onclick="setHistCurrency('usd')" class="px-2.5 py-1 rounded-lg text-slate-600 font-bold text-[11px]">米ドル建て</button>
-                                </div>
-                                <div class="inline-flex bg-slate-100 p-0.5 rounded-xl">
-                                    <button type="button" id="hist-loop-on" onclick="setHistLoopMode(true)" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">2026〜循環完走</button>
-                                    <button type="button" id="hist-loop-off" onclick="setHistLoopMode(false)" class="px-2.5 py-1 rounded-lg text-slate-600 font-bold text-[11px]">2025年末で終了</button>
-                                </div>
-                                <div class="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
-                                    <span class="text-[11px] font-bold text-slate-500">コスト</span>
-                                    <input type="number" inputmode="decimal" id="hist-fee-input" value="0.058" min="0" max="3" step="0.01" oninput="onHistFeeInputChange()" onchange="runHistoricalBacktest()" class="w-14 text-right font-bold text-xs bg-transparent focus:outline-none tabular-nums">
-                                    <span class="text-[11px] text-slate-400">%</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 開始年スライダー＆注目ショック年ボタン -->
-                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-extrabold text-slate-700">ハイライト開始年:</span>
-                                    <span id="hist-selected-year-label" class="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white font-extrabold text-sm tabular-nums">2000年</span>
-                                    <span id="hist-selected-year-note" class="text-[11px] font-semibold text-slate-500"></span>
-                                </div>
-                                <div class="flex flex-wrap gap-1">
-                                    <button type="button" onclick="selectHistStartYear(1973)" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-[11px] font-bold text-slate-700">1973 石油危機</button>
-                                    <button type="button" onclick="selectHistStartYear(1989)" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-[11px] font-bold text-slate-700">1989 バブル</button>
-                                    <button type="button" onclick="selectHistStartYear(2000)" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-[11px] font-bold text-slate-700">2000 IT崩壊</button>
-                                    <button type="button" onclick="selectHistStartYear(2008)" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-[11px] font-bold text-slate-700">2008 リーマン</button>
-                                    <button type="button" onclick="selectHistStartYear(2020)" class="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-[11px] font-bold text-slate-700">2020 コロナ</button>
-                                </div>
-                            </div>
-                            <input type="range" id="hist-year-slider" min="1972" max="2025" value="2000" oninput="selectHistStartYear(parseInt(this.value, 10))" class="w-full accent-blue-600 cursor-pointer">
-                        </div>
-
-                        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                            <span>※2本指ピンチ（PCはCtrl+ホイール）でY軸を拡大・縮小できます</span>
-                            <div class="inline-flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5 text-[11px] font-bold text-slate-700 shrink-0">
-                                <span class="px-1.5 text-[10px] text-slate-500">Y軸</span>
-                                <button type="button" onclick="stepHistYZoom(1 / 1.35)" class="w-6 h-6 rounded-lg hover:bg-slate-200/80 flex items-center justify-center transition" title="Y軸を縮小">−</button>
-                                <button type="button" id="hist-yzoom-reset-btn" onclick="resetHistYZoom()" class="px-1.5 h-6 rounded-lg hover:bg-slate-200/80 text-[11px] tabular-nums transition" title="Y軸倍率をリセット">1.0×</button>
-                                <button type="button" onclick="stepHistYZoom(1.35)" class="w-6 h-6 rounded-lg hover:bg-slate-200/80 flex items-center justify-center transition" title="Y軸を拡大">＋</button>
-                            </div>
-                        </div>
-
-                        <!-- 過去実績スパゲッティ推移Canvas -->
-                        <div class="relative w-full h-[300px] sm:h-[380px] select-none" id="hist-line-container">
-                            <canvas id="hist-line-canvas" class="w-full h-full block cursor-crosshair"></canvas>
-                            <div id="hist-tooltip" class="hidden pointer-events-none absolute z-30 bg-slate-900/95 text-white rounded-xl shadow-xl border border-slate-700/80 p-2.5 text-[11px] leading-snug w-[248px] sm:w-[276px] max-w-[calc(100%-12px)] backdrop-blur-sm"></div>
-                        </div>
-
-                        <!-- 過去実績サマリーKPI -->
-                        <div id="hist-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
-                    </section>
-
-                    <!-- 開始年別 最終資産・棒グラフ -->
-                    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800">開始年別 最終資産残高（棒を選択して開始年を切替）</h3>
-                            <span class="text-[11px] text-slate-500">青：選択開始年 ／ 緑：完走 ／ 赤：途中枯渇</span>
-                        </div>
-                        <div class="relative w-full h-[210px] sm:h-[240px] select-none" id="hist-bar-container">
-                            <canvas id="hist-bar-canvas" class="w-full h-full block cursor-pointer"></canvas>
-                        </div>
-                    </section>
-
-                    <!-- 過去実績 詳細テーブル（折りたたみ） -->
-                    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-                            <button type="button" onclick="toggleAccordion('sec-hist-table')" class="flex items-center gap-2 text-left">
-                                <svg id="sec-hist-table-chevron" class="w-4 h-4 text-slate-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                                <span class="text-xs sm:text-sm font-extrabold text-slate-800">過去実績 詳細データテーブル</span>
-                            </button>
-                            <button type="button" onclick="downloadHistCsv()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                <span>CSV出力</span>
-                            </button>
-                        </div>
-                        <div id="sec-hist-table-body" class="hidden border-t border-slate-200">
-                            <div class="p-3 bg-slate-50/50 border-b border-slate-100 flex items-center gap-2">
-                                <button type="button" id="hist-subtab-all" onclick="setHistTableMode('all')" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">開始年別 一覧比較</button>
-                                <button type="button" id="hist-subtab-year" onclick="setHistTableMode('year')" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">選択開始年の年次明細</button>
-                            </div>
-                            <div class="overflow-x-auto max-h-[420px] custom-scrollbar">
-                                <table class="w-full text-xs text-right border-collapse tabular-nums">
-                                    <thead id="hist-table-head" class="bg-slate-100 text-slate-600 font-bold sticky top-0 z-10"></thead>
-                                    <tbody id="hist-table-body" class="divide-y divide-slate-100"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-
                 <!-- 免責事項 -->
                 <footer class="px-2 pt-2 text-[11px] text-slate-400 leading-relaxed">
-                    ※本シミュレーターは幾何ブラウン運動（月次複利・10,000回試行）および過去の指数・為替データに基づく試算ツールです。税金・インフレ・運用コストの変動は簡略化されており、将来の運用成果を保証するものではありません。
+                    ※本シミュレーターは幾何ブラウン運動（月次複利・10,000回試行）に基づく試算ツールです。税金・インフレ・運用コストの変動は簡略化されており、将来の運用成果を保証するものではありません。
                 </footer>
             </main>
         </div>
@@ -608,39 +491,6 @@
     const STORAGE_KEY_PRESETS = 'mc_sim_presets_v6';
     const SCENARIO_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#64748b', '#8b5cf6', '#ec4899'];
 
-    // 全世界株式インデックス実測データ (1972-2025) + FRB H.10公式 USD/JPY年末為替レート
-    // 1972-1992: MSCI World (Gross USD), 1993-2000: MSCI ACWI (Gross USD), 2001-2025: MSCI ACWI (Net USD)
-    const ORUKAN_HIST_PREV_FX_1971 = 315.01;
-    const ORUKAN_HIST_DATA = [
-        { y: 1972, usd: 23.50, fx: 301.66 }, { y: 1973, usd: -14.50, fx: 280.27 },
-        { y: 1974, usd: -24.50, fx: 301.02 }, { y: 1975, usd: 34.50, fx: 305.16 },
-        { y: 1976, usd: 14.70, fx: 293.08 }, { y: 1977, usd: 2.00, fx: 239.98 },
-        { y: 1978, usd: 18.20, fx: 194.30 }, { y: 1979, usd: 12.70, fx: 240.30 },
-        { y: 1980, usd: 27.70, fx: 203.10 }, { y: 1981, usd: -3.30, fx: 219.80 },
-        { y: 1982, usd: 11.30, fx: 234.70 }, { y: 1983, usd: 23.30, fx: 231.70 },
-        { y: 1984, usd: 5.80, fx: 251.60 }, { y: 1985, usd: 41.80, fx: 200.25 },
-        { y: 1986, usd: 42.80, fx: 158.30 }, { y: 1987, usd: 16.80, fx: 121.25 },
-        { y: 1988, usd: 24.00, fx: 125.05 }, { y: 1989, usd: 17.20, fx: 143.80 },
-        { y: 1990, usd: -16.50, fx: 135.75 }, { y: 1991, usd: 19.00, fx: 124.90 },
-        { y: 1992, usd: -4.70, fx: 124.85 }, { y: 1993, usd: 24.90, fx: 111.70 },
-        { y: 1994, usd: 5.00, fx: 99.60 }, { y: 1995, usd: 19.50, fx: 103.28 },
-        { y: 1996, usd: 13.20, fx: 115.77 }, { y: 1997, usd: 15.00, fx: 130.45 },
-        { y: 1998, usd: 22.00, fx: 113.08 }, { y: 1999, usd: 26.80, fx: 102.16 },
-        { y: 2000, usd: -13.90, fx: 114.35 }, { y: 2001, usd: -16.21, fx: 131.04 },
-        { y: 2002, usd: -19.32, fx: 118.75 }, { y: 2003, usd: 33.99, fx: 107.13 },
-        { y: 2004, usd: 15.23, fx: 102.68 }, { y: 2005, usd: 10.84, fx: 117.88 },
-        { y: 2006, usd: 20.95, fx: 119.02 }, { y: 2007, usd: 11.66, fx: 111.71 },
-        { y: 2008, usd: -42.19, fx: 90.79 }, { y: 2009, usd: 34.63, fx: 93.08 },
-        { y: 2010, usd: 12.67, fx: 81.67 }, { y: 2011, usd: -7.35, fx: 76.98 },
-        { y: 2012, usd: 16.13, fx: 86.64 }, { y: 2013, usd: 22.80, fx: 105.25 },
-        { y: 2014, usd: 4.16, fx: 119.85 }, { y: 2015, usd: -2.36, fx: 120.27 },
-        { y: 2016, usd: 7.86, fx: 116.78 }, { y: 2017, usd: 23.97, fx: 112.69 },
-        { y: 2018, usd: -9.41, fx: 109.70 }, { y: 2019, usd: 26.60, fx: 108.67 },
-        { y: 2020, usd: 16.25, fx: 103.19 }, { y: 2021, usd: 18.54, fx: 115.17 },
-        { y: 2022, usd: -18.36, fx: 131.81 }, { y: 2023, usd: 22.20, fx: 140.92 },
-        { y: 2024, usd: 17.49, fx: 157.37 }, { y: 2025, usd: 20.90, fx: 156.80 }
-    ];
-
     // アプリ状態
     let nextEventId = 100;
     let nextScenarioId = 10;
@@ -648,13 +498,11 @@
     let scenarios = [];
     let computedResults = [];
     let currentCommonCfg = null;
-    let activeMainTab = 'mc';
     let mcMetricMode = 'balance';
     let mcRangeMode = 'p90';
     let mcScaleMode = 'linear';
     let mcPathMode = 'all';
     let mcYZoom = 1.0;
-    let histYZoom = 1.0;
     let mcZoomCommitTimer = null;
     let mcHoverIndex = -1;
     let mcChartLayout = null;
@@ -665,16 +513,6 @@
     let isDirty = false;
     let loadedFromUrlConfig = false;
 
-    // 過去実績バックテスト状態
-    let histCurrency = 'jpy';
-    let histLoopMode = true;
-    let histSelectedStartYear = 2000;
-    let histTableMode = 'all';
-    let histResults = [];
-    let histHoverIndex = -1;
-    let histLineLayout = null;
-    let histBarRects = [];
-    let histFeeTimer = null;
     let resetConfirmTimer = null;
     let resetConfirmArmed = false;
 
@@ -1693,7 +1531,7 @@
     }
 
     // =========================================================================
-    // キャッシュフロースケジュール解決（モンテカルロ・過去実績で共通利用）
+    // キャッシュフロースケジュール解決
     // =========================================================================
     function resolveEffectiveEvents(sc) {
         if (!sc) return [...commonEvents];
@@ -2011,14 +1849,10 @@
 
     function renderBlankEmptyState() {
         computedResults = [];
-        histResults = [];
         currentCommonCfg = null;
         mcHoverIndex = -1;
-        histHoverIndex = -1;
         const mcTip = document.getElementById('mc-tooltip');
         if (mcTip) mcTip.classList.add('hidden');
-        const histTip = document.getElementById('hist-tooltip');
-        if (histTip) histTip.classList.add('hidden');
 
         const pill = document.getElementById('calc-status-pill');
         if (pill) {
@@ -2034,7 +1868,6 @@
         populateMcTableScenarioSelect();
         renderMcDetailTable();
         redrawMcChart(true);
-        runHistoricalBacktest();
     }
 
     async function triggerSimulation(fromUserButton = false) {
@@ -2095,7 +1928,6 @@
             renderMcDetailTable();
             redrawMcChart(true);
 
-            runHistoricalBacktest();
         } catch (err) {
             console.error('Simulation error:', err);
             showToast('シミュレーション計算中にエラーが発生しました', 'error');
@@ -2111,33 +1943,6 @@
     // =========================================================================
     // モンテカルロ UI ＆ Canvas 描画（オフスクリーン10,000本パスキャッシュ対応）
     // =========================================================================
-    function switchMainTab(tab) {
-        activeMainTab = tab;
-        hideMcTooltip();
-        hideHistTooltip();
-        const viewMc = document.getElementById('view-mc');
-        const viewHist = document.getElementById('view-hist');
-        const btnMc = document.getElementById('tab-btn-mc');
-        const btnHist = document.getElementById('tab-btn-hist');
-
-        if (tab === 'mc') {
-            viewMc.classList.remove('hidden');
-            viewHist.classList.add('hidden');
-            btnMc.className = 'py-2.5 px-3 rounded-xl bg-slate-900 text-white font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2';
-            btnHist.className = 'py-2.5 px-3 rounded-xl bg-transparent hover:bg-slate-100 text-slate-600 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2';
-            requestAnimationFrame(() => redrawMcChart(true));
-        } else {
-            viewMc.classList.add('hidden');
-            viewHist.classList.remove('hidden');
-            btnMc.className = 'py-2.5 px-3 rounded-xl bg-transparent hover:bg-slate-100 text-slate-600 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2';
-            btnHist.className = 'py-2.5 px-3 rounded-xl bg-slate-900 text-white font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2';
-            requestAnimationFrame(() => {
-                redrawHistLineChart();
-                redrawHistBarChart();
-            });
-        }
-    }
-
     function setMcMetricMode(mode) {
         mcMetricMode = mode;
         ['balance', 'withdraw', 'total'].forEach(m => {
@@ -2254,20 +2059,6 @@
 
     function resetMcYZoom() {
         setMcYZoom(1.0, false);
-    }
-
-    function setHistYZoom(nextZoom) {
-        histYZoom = clampYZoom(nextZoom);
-        updateYZoomBadge('hist-yzoom-reset-btn', histYZoom);
-        redrawHistLineChart();
-    }
-
-    function stepHistYZoom(factor) {
-        setHistYZoom(histYZoom * factor);
-    }
-
-    function resetHistYZoom() {
-        setHistYZoom(1.0);
     }
 
     function getMcChartScaleParams(visibleResults, width, height) {
@@ -2994,552 +2785,6 @@
     }
 
     // =========================================================================
-    // オルカン過去実績・開始年別バックテスト (1972〜2025)
-    // =========================================================================
-    function getHistoricalAnnualReturnPct(dataIndex) {
-        const rec = ORUKAN_HIST_DATA[dataIndex];
-        const prevFx = dataIndex === 0 ? ORUKAN_HIST_PREV_FX_1971 : ORUKAN_HIST_DATA[dataIndex - 1].fx;
-        if (histCurrency === 'usd') return rec.usd;
-        const jpyFactor = (1 + rec.usd / 100) * (rec.fx / prevFx);
-        return (jpyFactor - 1) * 100;
-    }
-
-    function runHistoricalBacktest() {
-        const commonCfg = getCommonConfig(false);
-        if (!commonCfg) {
-            histResults = [];
-            histHoverIndex = -1;
-            const note = document.getElementById('hist-selected-year-note');
-            if (note) note.textContent = '基本パラメータを入力すると試算されます';
-            const grid = document.getElementById('hist-kpi-grid');
-            if (grid) {
-                grid.innerHTML = '<div class="col-span-full rounded-xl bg-slate-50 border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">基本パラメータ（年齢・金額）を入力して実行すると、1972〜2025年の過去実績バックテストが表示されます。</div>';
-            }
-            const tbody = document.getElementById('hist-table-body');
-            if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>';
-            if (activeMainTab === 'hist') {
-                redrawHistLineChart();
-                redrawHistBarChart();
-            }
-            return;
-        }
-        const sched = buildYearSchedule(commonCfg, null);
-        const feePct = Math.max(0, Math.min(10, parseFloatOr(document.getElementById('hist-fee-input')?.value, 0.058)));
-        const feeFactor = 1 - feePct / 100;
-        const dataLen = ORUKAN_HIST_DATA.length;
-
-        histResults = [];
-
-        for (let sIdx = 0; sIdx < dataLen; sIdx++) {
-            const startYear = ORUKAN_HIST_DATA[sIdx].y;
-            let bal = sched.initAmt;
-            let cumW = 0;
-            let depletedAge = null;
-            const balances = [bal];
-            const withdraws = [0];
-            const yearlyRecords = [];
-
-            for (let y = 0; y < sched.yearsCount; y++) {
-                const rawIdx = sIdx + y;
-                if (!histLoopMode && rawIdx >= dataLen) break;
-                const dIdx = rawIdx % dataLen;
-                const isLooped = rawIdx >= dataLen;
-                const rec = ORUKAN_HIST_DATA[dIdx];
-                const annualPct = getHistoricalAnnualReturnPct(dIdx);
-                const netAnnualFactor = Math.max(0.05, (1 + annualPct / 100) * feeFactor);
-                const monthlyFactor = Math.pow(netAnnualFactor, 1 / 12);
-
-                const yp = sched.yearPlan[y];
-                bal += yp.lump;
-                let yearW = 0;
-                for (let m = 0; m < 12; m++) {
-                    bal *= monthlyFactor;
-                    if (yp.mContrib > 0) bal += yp.mContrib;
-                    if (yp.mWithdraw > 0) {
-                        const actualW = Math.min(bal, yp.mWithdraw);
-                        bal -= actualW;
-                        cumW += actualW;
-                        yearW += actualW;
-                    }
-                    if (bal < 0) bal = 0;
-                }
-                if (yp.isWithdrawing && yp.mWithdraw > 0 && bal <= 0.001 && depletedAge === null) {
-                    depletedAge = yp.age + 1;
-                }
-                balances.push(bal);
-                withdraws.push(cumW);
-                yearlyRecords.push({
-                    age: yp.age + 1,
-                    calYear: rec.y,
-                    isLooped,
-                    usdRet: rec.usd,
-                    fx: rec.fx,
-                    appliedRet: (netAnnualFactor - 1) * 100,
-                    balance: bal,
-                    yearWithdraw: yearW,
-                    cumWithdraw: cumW
-                });
-            }
-
-            const completedYears = yearlyRecords.length;
-            const finalBalance = balances[balances.length - 1];
-            const plannedAtEnd = sched.plannedWithdraw[completedYears] || 0;
-
-            histResults.push({
-                startYear,
-                ages: sched.ages.slice(0, completedYears + 1),
-                balances,
-                withdraws,
-                yearlyRecords,
-                completedYears,
-                finalBalance,
-                totalWithdraw: cumW,
-                plannedWithdraw: plannedAtEnd,
-                depletedAge
-            });
-        }
-
-        const slider = document.getElementById('hist-year-slider');
-        if (slider) {
-            slider.min = ORUKAN_HIST_DATA[0].y;
-            slider.max = ORUKAN_HIST_DATA[dataLen - 1].y;
-            if (histSelectedStartYear < ORUKAN_HIST_DATA[0].y || histSelectedStartYear > ORUKAN_HIST_DATA[dataLen - 1].y) {
-                histSelectedStartYear = 2000;
-            }
-            slider.value = histSelectedStartYear;
-        }
-
-        histHoverIndex = -1;
-        const histTip = document.getElementById('hist-tooltip');
-        if (histTip) histTip.classList.add('hidden');
-
-        updateHistSelectedHeader();
-        renderHistKpiCards();
-        renderHistTable();
-        if (activeMainTab === 'hist') {
-            redrawHistLineChart();
-            redrawHistBarChart();
-        }
-    }
-
-    function onHistFeeInputChange() {
-        clearTimeout(histFeeTimer);
-        histFeeTimer = setTimeout(() => runHistoricalBacktest(), 200);
-    }
-
-    function setHistCurrency(curr) {
-        histCurrency = curr;
-        document.getElementById('hist-curr-jpy').className = curr === 'jpy' ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]' : 'px-2.5 py-1 rounded-lg text-slate-600 font-bold text-[11px]';
-        document.getElementById('hist-curr-usd').className = curr === 'usd' ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]' : 'px-2.5 py-1 rounded-lg text-slate-600 font-bold text-[11px]';
-        runHistoricalBacktest();
-    }
-
-    function setHistLoopMode(loopOn) {
-        histLoopMode = loopOn;
-        document.getElementById('hist-loop-on').className = loopOn ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]' : 'px-2.5 py-1 rounded-lg text-slate-600 font-bold text-[11px]';
-        document.getElementById('hist-loop-off').className = !loopOn ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]' : 'px-2.5 py-1 rounded-lg text-slate-600 font-bold text-[11px]';
-        runHistoricalBacktest();
-    }
-
-    function selectHistStartYear(year) {
-        histSelectedStartYear = year;
-        const slider = document.getElementById('hist-year-slider');
-        if (slider) slider.value = year;
-        updateHistSelectedHeader();
-        renderHistKpiCards();
-        renderHistTable();
-        redrawHistLineChart();
-        redrawHistBarChart();
-    }
-
-    function updateHistSelectedHeader() {
-        const lbl = document.getElementById('hist-selected-year-label');
-        const note = document.getElementById('hist-selected-year-note');
-        const selRes = histResults.find(r => r.startYear === histSelectedStartYear);
-        if (lbl) lbl.textContent = `${histSelectedStartYear}年開始`;
-        if (note && selRes) {
-            note.textContent = selRes.depletedAge
-                ? `※${selRes.depletedAge}歳で枯渇（最終残高 0円）`
-                : `完走（最終残高 ${formatMan(selRes.finalBalance, true)} / 経過${selRes.completedYears}年）`;
-        }
-    }
-
-    function renderHistKpiCards() {
-        const grid = document.getElementById('hist-kpi-grid');
-        if (!grid || !histResults.length) return;
-        const selRes = histResults.find(r => r.startYear === histSelectedStartYear) || histResults[0];
-        const sortedFinals = histResults.map(r => r.finalBalance).sort((a, b) => a - b);
-        const medianFinal = quantileSorted(sortedFinals, 0.5);
-        const bestRes = histResults.reduce((a, b) => b.finalBalance > a.finalBalance ? b : a, histResults[0]);
-        const worstRes = histResults.reduce((a, b) => b.finalBalance < a.finalBalance ? b : a, histResults[0]);
-        const aliveCount = histResults.filter(r => !r.depletedAge).length;
-        const surviveRate = (aliveCount / histResults.length) * 100;
-
-        grid.innerHTML = `
-            <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-3">
-                <div class="text-[11px] font-bold text-blue-800">${selRes.startYear}年開始 最終残高</div>
-                <div class="text-lg font-extrabold text-blue-950 tabular-nums mt-0.5">${formatMan(selRes.finalBalance, true)}</div>
-                <div class="text-[10px] font-semibold text-blue-700 tabular-nums">累計取崩 ${formatMan(selRes.totalWithdraw, true)}</div>
-            </div>
-            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <div class="text-[11px] font-bold text-slate-600">全54開始年 中央値 / 完走率</div>
-                <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">${formatMan(medianFinal, true)}</div>
-                <div class="text-[10px] font-bold ${surviveRate >= 90 ? 'text-emerald-600' : 'text-amber-600'} tabular-nums">完走率 ${surviveRate.toFixed(1)}% (${aliveCount}/${histResults.length}年)</div>
-            </div>
-            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
-                <div class="text-[11px] font-bold text-emerald-800">最良開始年 (${bestRes.startYear}年)</div>
-                <div class="text-lg font-extrabold text-emerald-950 tabular-nums mt-0.5">${formatMan(bestRes.finalBalance, true)}</div>
-                <div class="text-[10px] font-semibold text-emerald-700">最高パフォーマンス</div>
-            </div>
-            <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-3">
-                <div class="text-[11px] font-bold text-rose-800">最悪開始年 (${worstRes.startYear}年)</div>
-                <div class="text-lg font-extrabold text-rose-950 tabular-nums mt-0.5">${formatMan(worstRes.finalBalance, true)}</div>
-                <div class="text-[10px] font-semibold text-rose-700">${worstRes.depletedAge ? `${worstRes.depletedAge}歳で枯渇` : '全期間完走'}</div>
-            </div>
-        `;
-    }
-
-    function redrawHistLineChart() {
-        const canvas = document.getElementById('hist-line-canvas');
-        const container = document.getElementById('hist-line-container');
-        if (!canvas || !container || container.clientWidth === 0) return;
-        if (!histResults.length) {
-            drawEmptyCanvasMessage(canvas, container, '条件を入力してシミュレーションを実行してください', '1972〜2025年の開始年別推移グラフが表示されます');
-            return;
-        }
-
-        const dpr = window.devicePixelRatio || 1;
-        const width = container.clientWidth;
-        const height = container.clientHeight;
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const pad = { top: 20, right: 18, bottom: 30, left: width < 480 ? 52 : 64 };
-        const plotW = Math.max(10, width - pad.left - pad.right);
-        const plotH = Math.max(10, height - pad.top - pad.bottom);
-
-        const maxLen = Math.max(...histResults.map(r => r.balances.length));
-        let maxVal = 0;
-        histResults.forEach(r => {
-            for (let i = 0; i < r.balances.length; i++) {
-                if (r.balances[i] > maxVal) maxVal = r.balances[i];
-            }
-        });
-        if (maxVal <= 0) maxVal = 100;
-        const yMax = Math.max(10, (maxVal * 1.08) / histYZoom);
-
-        const xForIdx = (i) => pad.left + (maxLen > 1 ? (i / (maxLen - 1)) * plotW : 0);
-        const yForVal = (v) => pad.top + plotH - Math.max(0, v / yMax) * plotH;
-        const baseAges = histResults.find(r => r.balances.length === maxLen)?.ages || histResults[0].ages;
-        histLineLayout = { pad, plotW, plotH, width, height, maxLen, yMax, xForIdx, yForVal, baseAges };
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.font = '600 10px Inter, "Noto Sans JP", sans-serif';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        for (let i = 0; i <= 5; i++) {
-            const val = (yMax / 5) * i;
-            const y = yForVal(val);
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(pad.left, y);
-            ctx.lineTo(width - pad.right, y);
-            ctx.stroke();
-            ctx.fillStyle = '#64748b';
-            ctx.fillText(formatAxisVal(val), pad.left - 8, y);
-        }
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        const step = maxLen > 45 ? 10 : (maxLen > 20 ? 5 : 2);
-        for (let i = 0; i < baseAges.length; i++) {
-            if (i === 0 || i === baseAges.length - 1 || baseAges[i] % step === 0) {
-                ctx.fillStyle = '#64748b';
-                ctx.fillText(`${baseAges[i]}歳`, xForIdx(i), pad.top + plotH + 8);
-            }
-        }
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(pad.left, pad.top, plotW, plotH);
-        ctx.clip();
-
-        ctx.lineWidth = 1;
-        histResults.forEach(r => {
-            if (r.startYear === histSelectedStartYear) return;
-            ctx.strokeStyle = r.depletedAge ? 'rgba(244, 63, 94, 0.22)' : 'rgba(148, 163, 184, 0.30)';
-            ctx.beginPath();
-            for (let i = 0; i < r.balances.length; i++) {
-                const x = xForIdx(i), y = yForVal(r.balances[i]);
-                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-        });
-
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        for (let i = 0; i < maxLen; i++) {
-            const vals = histResults.filter(r => i < r.balances.length).map(r => r.balances[i]).sort((a, b) => a - b);
-            if (!vals.length) continue;
-            const med = quantileSorted(vals, 0.5);
-            const x = xForIdx(i), y = yForVal(med);
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        const selRes = histResults.find(r => r.startYear === histSelectedStartYear);
-        if (selRes) {
-            ctx.strokeStyle = '#2563eb';
-            ctx.lineWidth = 3;
-            ctx.lineJoin = 'round';
-            ctx.beginPath();
-            for (let i = 0; i < selRes.balances.length; i++) {
-                const x = xForIdx(i), y = yForVal(selRes.balances[i]);
-                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-        }
-        ctx.restore();
-
-        if (histHoverIndex >= 0 && histHoverIndex < maxLen) {
-            const hx = xForIdx(histHoverIndex);
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(hx, pad.top);
-            ctx.lineTo(hx, pad.top + plotH);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            if (selRes && histHoverIndex < selRes.balances.length) {
-                const sy = yForVal(selRes.balances[histHoverIndex]);
-                if (sy >= pad.top && sy <= pad.top + plotH) {
-                    ctx.fillStyle = '#ffffff';
-                    ctx.strokeStyle = '#2563eb';
-                    ctx.lineWidth = 2.5;
-                    ctx.beginPath();
-                    ctx.arc(hx, sy, 5, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                }
-            }
-        }
-    }
-
-    function updateHistTooltip(clientX, clientY) {
-        const tooltip = document.getElementById('hist-tooltip');
-        const container = document.getElementById('hist-line-container');
-        if (!tooltip || !container || !histLineLayout || !histResults.length) return;
-
-        const rect = container.getBoundingClientRect();
-        const x = clientX - rect.left;
-        const { pad, plotW, maxLen, baseAges } = histLineLayout;
-        const clampedX = Math.max(pad.left, Math.min(pad.left + plotW, x));
-        histHoverIndex = Math.max(0, Math.min(maxLen - 1, Math.round(((clampedX - pad.left) / plotW) * (maxLen - 1))));
-        redrawHistLineChart();
-
-        const age = baseAges[histHoverIndex];
-        const available = histResults.filter(r => histHoverIndex < r.balances.length);
-        let maxObj = available[0], minObj = available[0];
-        available.forEach(r => {
-            if (r.balances[histHoverIndex] > maxObj.balances[histHoverIndex]) maxObj = r;
-            if (r.balances[histHoverIndex] < minObj.balances[histHoverIndex]) minObj = r;
-        });
-        const sortedVals = available.map(r => r.balances[histHoverIndex]).sort((a, b) => a - b);
-        const medVal = quantileSorted(sortedVals, 0.5);
-        const selRes = histResults.find(r => r.startYear === histSelectedStartYear);
-        const selBal = selRes && histHoverIndex < selRes.balances.length ? selRes.balances[histHoverIndex] : null;
-        const selRec = selRes && histHoverIndex > 0 ? selRes.yearlyRecords[histHoverIndex - 1] : null;
-
-        tooltip.innerHTML = `
-            <div class="font-extrabold text-sm pb-1.5 border-b border-slate-700">${age}歳時点（${histHoverIndex}年経過）</div>
-            <div class="mt-1.5 space-y-1 text-[11px] tabular-nums">
-                <div class="flex justify-between gap-2 text-blue-300 font-bold">
-                    <span>${histSelectedStartYear}年開始 残高</span>
-                    <span>${selBal != null ? formatMan(selBal, true) : '期間終了'}</span>
-                </div>
-                ${selRec ? `
-                    <div class="text-[10px] text-slate-300 bg-slate-800/80 rounded-lg px-2 py-1">
-                        適用年: ${selRec.calYear}年${selRec.isLooped ? '(循環)' : ''} ／ 年率 ${selRec.appliedRet >= 0 ? '+' : ''}${selRec.appliedRet.toFixed(1)}% ／ 為替 ${selRec.fx.toFixed(1)}円
-                    </div>
-                ` : ''}
-                <div class="flex justify-between gap-2 pt-1 border-t border-slate-700/80">
-                    <span class="text-slate-300">全開始年 中央値</span>
-                    <span class="font-bold">${formatMan(medVal, true)}</span>
-                </div>
-                <div class="flex justify-between gap-2 text-emerald-300">
-                    <span>▲ 最高 (${maxObj.startYear}年)</span>
-                    <span class="font-bold">${formatMan(maxObj.balances[histHoverIndex], true)}</span>
-                </div>
-                <div class="flex justify-between gap-2 text-rose-300">
-                    <span>▼ 最低 (${minObj.startYear}年)</span>
-                    <span class="font-bold">${formatMan(minObj.balances[histHoverIndex], true)}</span>
-                </div>
-            </div>
-        `;
-
-        tooltip.classList.remove('hidden');
-        const tw = tooltip.offsetWidth || 240;
-        const th = tooltip.offsetHeight || 160;
-        let left = clampedX + 14;
-        if (left + tw > rect.width - 6) left = clampedX - tw - 14;
-        if (left < 6) left = 6;
-        const maxTop = Math.max(4, rect.height - th - 4);
-        const top = Math.max(4, Math.min(maxTop, (clientY - rect.top) - th * 0.4));
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
-    }
-
-    function hideHistTooltip() {
-        histHoverIndex = -1;
-        const tooltip = document.getElementById('hist-tooltip');
-        if (tooltip) tooltip.classList.add('hidden');
-        redrawHistLineChart();
-    }
-
-    function redrawHistBarChart() {
-        const canvas = document.getElementById('hist-bar-canvas');
-        const container = document.getElementById('hist-bar-container');
-        if (!canvas || !container || container.clientWidth === 0) return;
-        if (!histResults.length) {
-            drawEmptyCanvasMessage(canvas, container, '開始年別 最終資産残高', '基本パラメータを入力して実行すると表示されます');
-            return;
-        }
-
-        const dpr = window.devicePixelRatio || 1;
-        const width = container.clientWidth;
-        const height = container.clientHeight;
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const pad = { top: 14, right: 12, bottom: 28, left: width < 480 ? 50 : 60 };
-        const plotW = Math.max(10, width - pad.left - pad.right);
-        const plotH = Math.max(10, height - pad.top - pad.bottom);
-
-        const maxVal = Math.max(100, ...histResults.map(r => r.finalBalance)) * 1.08;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.font = '600 10px Inter, "Noto Sans JP", sans-serif';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        for (let i = 0; i <= 4; i++) {
-            const val = (maxVal / 4) * i;
-            const y = pad.top + plotH - (val / maxVal) * plotH;
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.beginPath();
-            ctx.moveTo(pad.left, y);
-            ctx.lineTo(width - pad.right, y);
-            ctx.stroke();
-            ctx.fillStyle = '#64748b';
-            ctx.fillText(formatAxisVal(val), pad.left - 6, y);
-        }
-
-        const n = histResults.length;
-        const barStep = plotW / n;
-        const barW = Math.max(2, barStep * 0.72);
-        histBarRects = [];
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        histResults.forEach((r, i) => {
-            const x = pad.left + i * barStep + (barStep - barW) / 2;
-            const h = Math.max(2, (r.finalBalance / maxVal) * plotH);
-            const y = pad.top + plotH - h;
-            const isSel = r.startYear === histSelectedStartYear;
-            ctx.fillStyle = isSel ? '#2563eb' : (r.depletedAge ? '#f43f5e' : '#10b981');
-            ctx.fillRect(x, y, barW, h);
-            histBarRects.push({ x: pad.left + i * barStep, w: barStep, year: r.startYear });
-
-            if (r.startYear % 10 === 0 || i === 0 || i === n - 1) {
-                ctx.fillStyle = isSel ? '#1d4ed8' : '#64748b';
-                ctx.fillText(String(r.startYear), x + barW / 2, pad.top + plotH + 6);
-            }
-        });
-    }
-
-    function setHistTableMode(mode) {
-        histTableMode = mode;
-        document.getElementById('hist-subtab-all').className = mode === 'all' ? 'px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold' : 'px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold';
-        document.getElementById('hist-subtab-year').className = mode === 'year' ? 'px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold' : 'px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold';
-        renderHistTable();
-    }
-
-    function renderHistTable() {
-        const thead = document.getElementById('hist-table-head');
-        const tbody = document.getElementById('hist-table-body');
-        if (!thead || !tbody || !histResults.length) return;
-
-        if (histTableMode === 'all') {
-            thead.innerHTML = `
-                <tr>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">開始年</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">経過年数</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">最終資産残高(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">実効累計取崩(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">計画累計取崩(万)</th>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">判定</th>
-                </tr>
-            `;
-            tbody.innerHTML = histResults.map(r => `
-                <tr onclick="selectHistStartYear(${r.startYear})" class="cursor-pointer ${r.startYear === histSelectedStartYear ? 'bg-blue-50 font-bold' : 'hover:bg-slate-50'}">
-                    <td class="py-2 px-3 text-center font-bold text-slate-800">${r.startYear}年</td>
-                    <td class="py-2 px-3 text-slate-600">${r.completedYears}年</td>
-                    <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(r.finalBalance).toLocaleString()}</td>
-                    <td class="py-2 px-3 text-slate-700">${Math.round(r.totalWithdraw).toLocaleString()}</td>
-                    <td class="py-2 px-3 text-slate-500">${Math.round(r.plannedWithdraw).toLocaleString()}</td>
-                    <td class="py-2 px-3 text-center font-bold ${r.depletedAge ? 'text-rose-600' : 'text-emerald-600'}">${r.depletedAge ? `${r.depletedAge}歳枯渇` : '完走'}</td>
-                </tr>
-            `).join('');
-        } else {
-            const selRes = histResults.find(r => r.startYear === histSelectedStartYear) || histResults[0];
-            thead.innerHTML = `
-                <tr>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">年齢</th>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">適用年</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">USD指数(%)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">為替(円)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">適用年率(%)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">年末残高(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">累計取崩(万)</th>
-                </tr>
-            `;
-            tbody.innerHTML = selRes.yearlyRecords.map(rec => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2 px-3 text-center font-bold text-slate-800">${rec.age}歳</td>
-                    <td class="py-2 px-3 text-center text-slate-600">${rec.calYear}年${rec.isLooped ? '<span class="text-[10px] text-amber-600">(循環)</span>' : ''}</td>
-                    <td class="py-2 px-3 ${rec.usdRet >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${rec.usdRet >= 0 ? '+' : ''}${rec.usdRet.toFixed(2)}%</td>
-                    <td class="py-2 px-3 text-slate-600">${rec.fx.toFixed(2)}</td>
-                    <td class="py-2 px-3 font-bold ${rec.appliedRet >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${rec.appliedRet >= 0 ? '+' : ''}${rec.appliedRet.toFixed(2)}%</td>
-                    <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(rec.balance).toLocaleString()}</td>
-                    <td class="py-2 px-3 text-slate-700">${Math.round(rec.cumWithdraw).toLocaleString()}</td>
-                </tr>
-            `).join('');
-        }
-    }
-
-    function downloadHistCsv() {
-        if (!histResults.length) return;
-        const rows = [['開始年', '経過年数', '最終資産残高(万)', '実効累計取崩(万)', '計画累計取崩(万)', '枯渇年齢'].join(',')];
-        histResults.forEach(r => {
-            rows.push([r.startYear, r.completedYears, Math.round(r.finalBalance), Math.round(r.totalWithdraw), Math.round(r.plannedWithdraw), r.depletedAge || '完走'].join(','));
-        });
-        downloadBomCsv(rows.join('\r\n'), `orukan_historical_${histCurrency}.csv`);
-        showToast('オルカン過去実績CSVをダウンロードしました', 'success');
-    }
-
-    // =========================================================================
     // Canvasイベント・リサイズ・スマホ入力ビューポート対策・起動初期化
     // =========================================================================
     function bindCanvasInteractions() {
@@ -3608,79 +2853,10 @@
             }, { passive: false });
         }
 
-        const histLine = document.getElementById('hist-line-canvas');
-        if (histLine) {
-            let histPinching = false;
-            let histPinchStartDist = 0;
-            let histPinchStartZoom = 1.0;
-            let histPinchRaf = null;
-
-            histLine.addEventListener('mousemove', (e) => updateHistTooltip(e.clientX, e.clientY));
-            histLine.addEventListener('mouseleave', hideHistTooltip);
-            histLine.addEventListener('touchstart', (e) => {
-                if (e.touches.length === 2) {
-                    e.preventDefault();
-                    histPinching = true;
-                    histPinchStartDist = Math.max(10, getTouchDist(e.touches[0], e.touches[1]));
-                    histPinchStartZoom = histYZoom;
-                    hideHistTooltip();
-                } else if (e.touches.length === 1 && !histPinching) {
-                    updateHistTooltip(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: false });
-            histLine.addEventListener('touchmove', (e) => {
-                if (e.touches.length === 2) {
-                    e.preventDefault();
-                    if (!histPinching) {
-                        histPinching = true;
-                        histPinchStartDist = Math.max(10, getTouchDist(e.touches[0], e.touches[1]));
-                        histPinchStartZoom = histYZoom;
-                        hideHistTooltip();
-                    }
-                    const dist = getTouchDist(e.touches[0], e.touches[1]);
-                    const targetZoom = clampYZoom(histPinchStartZoom * (dist / histPinchStartDist));
-                    if (!histPinchRaf) {
-                        histPinchRaf = requestAnimationFrame(() => {
-                            histPinchRaf = null;
-                            setHistYZoom(targetZoom);
-                        });
-                    }
-                } else if (e.touches.length === 1 && !histPinching) {
-                    updateHistTooltip(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: false });
-            histLine.addEventListener('touchend', (e) => {
-                if (histPinching && e.touches.length === 0) histPinching = false;
-            }, { passive: true });
-            histLine.addEventListener('touchcancel', () => {
-                histPinching = false;
-            }, { passive: true });
-            histLine.addEventListener('wheel', (e) => {
-                if (!e.ctrlKey && !e.metaKey) return;
-                e.preventDefault();
-                const factor = Math.exp(-e.deltaY * 0.004);
-                setHistYZoom(histYZoom * factor);
-            }, { passive: false });
-        }
-
-        const histBar = document.getElementById('hist-bar-canvas');
-        if (histBar) {
-            histBar.addEventListener('click', (e) => {
-                const rect = histBar.getBoundingClientRect();
-                const cx = e.clientX - rect.left;
-                const hit = histBarRects.find(b => cx >= b.x && cx <= b.x + b.w);
-                if (hit) selectHistStartYear(hit.year);
-            });
-        }
-
         document.addEventListener('touchstart', (e) => {
             const mcWrap = document.getElementById('mc-chart-container');
             if (mcHoverIndex >= 0 && mcWrap && !mcWrap.contains(e.target)) {
                 hideMcTooltip();
-            }
-            const histWrap = document.getElementById('hist-line-container');
-            if (histHoverIndex >= 0 && histWrap && !histWrap.contains(e.target)) {
-                hideHistTooltip();
             }
         }, { passive: true });
 
@@ -3688,11 +2864,7 @@
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
-                if (activeMainTab === 'mc') redrawMcChart(true);
-                else {
-                    redrawHistLineChart();
-                    redrawHistBarChart();
-                }
+                redrawMcChart(true);
             }, 160);
         });
 
