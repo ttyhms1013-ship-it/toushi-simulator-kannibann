@@ -1392,13 +1392,18 @@
     // =========================================================================
     // 共通ライフイベント CRUD
     // =========================================================================
-    function addCommonEvent(type) {
+    function getDefaultEventValues(type) {
         const c = getCommonConfig(false);
-        const defaultAge = c
+        const age = c
             ? Math.max(c.currentAge, type === 'withdraw' ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 3))
             : (type === 'withdraw' ? 65 : 40);
-        const defaultAmt = type === 'lump' ? 100 : (type === 'contrib' ? 20 : 10);
-        commonEvents.push({ id: nextEventId++, age: defaultAge, type, amount: defaultAmt });
+        const amount = type === 'lump' ? 50 : (type === 'contrib' ? 5 : 5);
+        return { age, amount };
+    }
+
+    function addCommonEvent(type) {
+        const { age, amount } = getDefaultEventValues(type);
+        commonEvents.push({ id: nextEventId++, age, type, amount });
         renderCommonEvents();
         markDirtyAndMaybeRecalc();
     }
@@ -1568,11 +1573,7 @@
     function addScenarioEvent(scId, type) {
         const sc = scenarios.find(s => s.id === scId);
         if (!sc) return;
-        const c = getCommonConfig(false);
-        const age = c
-            ? Math.max(c.currentAge, type === 'withdraw' ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 2))
-            : (type === 'withdraw' ? 65 : 40);
-        const amount = type === 'lump' ? 100 : (type === 'contrib' ? 20 : 10);
+        const { age, amount } = getDefaultEventValues(type);
         if (!sc.events) sc.events = [];
         sc.events.push({ id: nextEventId++, age, type, amount });
         renderScenarios();
