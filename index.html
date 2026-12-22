@@ -354,17 +354,8 @@
                                 <button type="button" id="mc-metric-total" onclick="setMcMetricMode('total')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition whitespace-nowrap">総価値 (残高+取崩)</button>
                             </div>
 
-                            <!-- 試行パス描画セレクタ ＆ グラフ詳細設定 -->
+                            <!-- Y軸ズーム ＆ グラフ詳細設定 -->
                             <div class="flex flex-wrap items-center gap-2">
-                                <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                                    <span class="text-[11px] font-bold text-slate-500">試行パス</span>
-                                    <select id="select-path-mode" onchange="onPathModeChange()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
-                                        <option value="all" selected>全10,000回表示</option>
-                                        <option value="500">500回抽出</option>
-                                        <option value="100">100回抽出</option>
-                                        <option value="none">非表示</option>
-                                    </select>
-                                </div>
                                 <div class="inline-flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5 text-[11px] font-bold text-slate-700">
                                     <span class="px-1.5 text-[10px] text-slate-500">Y軸</span>
                                     <button type="button" onclick="stepMcYZoom(1 / 1.35)" class="w-6 h-6 rounded-lg hover:bg-slate-200/80 flex items-center justify-center transition" title="Y軸を縮小">−</button>
@@ -401,12 +392,6 @@
 
                         <!-- 凡例ボタン（クリックでON/OFF連動） -->
                         <div id="mc-legend-bar" class="flex flex-wrap items-center gap-1.5"></div>
-
-                        <!-- パス描画進捗バッジ -->
-                        <div id="path-render-status" class="hidden text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                            <span id="path-render-status-text">全試行パスを描画中...</span>
-                        </div>
 
                         <!-- Canvas領域 -->
                         <div class="relative w-full h-[320px] sm:h-[420px] select-none" id="mc-chart-container">
@@ -501,13 +486,10 @@
     let mcMetricMode = 'balance';
     let mcRangeMode = 'p90';
     let mcScaleMode = 'linear';
-    let mcPathMode = 'all';
     let mcYZoom = 1.0;
-    let mcZoomCommitTimer = null;
     let mcHoverIndex = -1;
     let mcChartLayout = null;
     let mcOffscreenCanvas = null;
-    let mcPathRenderJobId = 0;
     let simRunToken = 0;
     let autoRecalcTimer = null;
     let isDirty = false;
@@ -687,9 +669,9 @@
             },
             commonEvents: [],
             scenarios: [
-                { id: 1, name: '保守運用', returnRate: 3.0, riskRate: 8.0, color: '#f59e0b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
+                { id: 1, name: '積極運用', returnRate: 7.0, riskRate: 16.0, color: '#3b82f6', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
                 { id: 2, name: 'バランス・堅実運用', returnRate: 5.0, riskRate: 12.0, color: '#10b981', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
-                { id: 3, name: '積極運用', returnRate: 7.0, riskRate: 16.0, color: '#3b82f6', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
+                { id: 3, name: '保守運用', returnRate: 3.0, riskRate: 8.0, color: '#f59e0b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
                 { id: 4, name: '銀行預金', returnRate: 0.4, riskRate: 0.0, color: '#64748b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] }
             ]
         };
@@ -1369,6 +1351,55 @@
         redrawMcChart(true);
     }
 
+    function moveScenario(id, direction) {
+        const idx = scenarios.findIndex(s => s.id === id);
+        const nextIdx = idx + direction;
+        if (idx < 0 || nextIdx < 0 || nextIdx >= scenarios.length) return;
+        const [moved] = scenarios.splice(idx, 1);
+        scenarios.splice(nextIdx, 0, moved);
+
+        if (computedResults.length > 0) {
+            const orderMap = new Map(scenarios.map((s, i) => [s.id, i]));
+            computedResults.sort((a, b) => (orderMap.get(a.scenario.id) ?? 999) - (orderMap.get(b.scenario.id) ?? 999));
+        }
+
+        renderScenarios();
+        renderMcLegendBar();
+        renderMcSummaryCards();
+        populateMcTableScenarioSelect();
+        redrawMcChart(true);
+    }
+
+    function duplicateScenario(id) {
+        if (scenarios.length >= 5) {
+            showToast('比較シナリオは最大5つまで登録できます', 'warn');
+            return;
+        }
+        const idx = scenarios.findIndex(s => s.id === id);
+        if (idx < 0) return;
+        const srcSc = scenarios[idx];
+        const usedColors = new Set(scenarios.map(s => s.color));
+        const nextColor = SCENARIO_COLORS.find(c => !usedColors.has(c)) || SCENARIO_COLORS[scenarios.length % SCENARIO_COLORS.length];
+        const cloned = {
+            id: nextScenarioId++,
+            name: `${srcSc.name} (コピー)`,
+            returnRate: srcSc.returnRate,
+            riskRate: srcSc.riskRate,
+            color: nextColor,
+            visible: srcSc.visible,
+            expanded: false,
+            overrideInitial: srcSc.overrideInitial,
+            overrideContrib: srcSc.overrideContrib,
+            overrideWithdraw: srcSc.overrideWithdraw,
+            eventMode: srcSc.eventMode || 'merge',
+            events: (srcSc.events || []).map(ev => ({ id: nextEventId++, age: ev.age, type: ev.type, amount: ev.amount }))
+        };
+        scenarios.splice(idx + 1, 0, cloned);
+        renderScenarios();
+        markDirtyAndMaybeRecalc();
+        showToast(`「${srcSc.name}」を複製しました`, 'success');
+    }
+
     function toggleScenarioDetail(id) {
         const sc = scenarios.find(s => s.id === id);
         if (!sc) return;
@@ -1443,19 +1474,33 @@
         const container = document.getElementById('scenarios-list');
         if (!container) return;
 
-        container.innerHTML = scenarios.map(sc => {
+        container.innerHTML = scenarios.map((sc, idx) => {
             const hasCustom = sc.overrideInitial !== '' || sc.overrideContrib !== '' || sc.overrideWithdraw !== '' || (sc.events && sc.events.length > 0) || sc.eventMode === 'only';
+            const isFirst = idx === 0;
+            const isLast = idx === scenarios.length - 1;
+            const isMax = scenarios.length >= 5;
             return `
                 <div class="rounded-xl border ${sc.visible ? 'border-slate-200 bg-white' : 'border-slate-200/70 bg-slate-50/70 opacity-60'} p-2.5 space-y-2 transition">
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5">
                         <input type="checkbox" ${sc.visible ? 'checked' : ''} onchange="toggleScenarioVisibility(${sc.id})" class="w-4 h-4 rounded border-slate-300 cursor-pointer shrink-0" style="accent-color:${sc.color};">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${sc.color};"></span>
                         <input type="text" value="${escapeHtml(sc.name)}" oninput="updateScenarioField(${sc.id}, 'name', this.value)" class="flex-1 min-w-0 text-xs font-extrabold text-slate-800 bg-transparent border-b border-transparent focus:border-blue-400 focus:outline-none py-0.5">
-                        ${scenarios.length > 1 ? `
-                            <button type="button" onclick="removeScenario(${sc.id})" class="p-1 text-slate-400 hover:text-rose-600 transition shrink-0" title="削除">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" onclick="moveScenario(${sc.id}, -1)" ${isFirst ? 'disabled' : ''} class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 disabled:pointer-events-none transition" title="上へ移動" aria-label="上へ移動">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7"></path></svg>
                             </button>
-                        ` : ''}
+                            <button type="button" onclick="moveScenario(${sc.id}, 1)" ${isLast ? 'disabled' : ''} class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 disabled:pointer-events-none transition" title="下へ移動" aria-label="下へ移動">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <button type="button" onclick="duplicateScenario(${sc.id})" class="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 ${isMax ? 'opacity-35' : ''} transition" title="複製" aria-label="複製">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            </button>
+                            ${scenarios.length > 1 ? `
+                                <button type="button" onclick="removeScenario(${sc.id})" class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="削除" aria-label="削除">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                            ` : ''}
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -1687,8 +1732,6 @@
                 principal: sched.principal,
                 plannedWithdraw: sched.plannedWithdraw,
                 survival,
-                balancePaths: balArr,
-                withdrawPaths: wArr,
                 stats: {
                     balance: makeDetStats(balArr),
                     withdraw: makeDetStats(wArr),
@@ -1811,8 +1854,6 @@
             principal: sched.principal,
             plannedWithdraw: sched.plannedWithdraw,
             survival,
-            balancePaths,
-            withdrawPaths,
             stats: {
                 balance: balStats,
                 withdraw: wStats,
@@ -1941,7 +1982,7 @@
     }
 
     // =========================================================================
-    // モンテカルロ UI ＆ Canvas 描画（オフスクリーン10,000本パスキャッシュ対応）
+    // モンテカルロ UI ＆ Canvas 描画
     // =========================================================================
     function setMcMetricMode(mode) {
         mcMetricMode = mode;
@@ -1979,12 +2020,6 @@
             b2.className = mode === 'log' ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]' : 'px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-[11px]';
         }
         updateChartSettingsSummaryBadge();
-        redrawMcChart(true);
-    }
-
-    function onPathModeChange() {
-        const sel = document.getElementById('select-path-mode');
-        mcPathMode = sel ? sel.value : 'all';
         redrawMcChart(true);
     }
 
@@ -2047,18 +2082,18 @@
             : 'px-1.5 h-6 rounded-lg hover:bg-slate-200/80 text-[11px] tabular-nums transition';
     }
 
-    function setMcYZoom(nextZoom, isLiveGesture = false) {
+    function setMcYZoom(nextZoom) {
         mcYZoom = clampYZoom(nextZoom);
         updateYZoomBadge('mc-yzoom-reset-btn', mcYZoom);
-        redrawMcChart(true, isLiveGesture);
+        redrawMcChart(true);
     }
 
     function stepMcYZoom(factor) {
-        setMcYZoom(mcYZoom * factor, false);
+        setMcYZoom(mcYZoom * factor);
     }
 
     function resetMcYZoom() {
-        setMcYZoom(1.0, false);
+        setMcYZoom(1.0);
     }
 
     function getMcChartScaleParams(visibleResults, width, height) {
@@ -2081,7 +2116,7 @@
             for (let i = 0; i < res.numPoints; i++) {
                 const cands = [st.median[i]];
                 if (showMean) cands.push(st.mean[i]);
-                if (showBand || showBounds || mcPathMode !== 'none') {
+                if (showBand || showBounds) {
                     cands.push(upper[i], lower[i]);
                 }
                 for (let k = 0; k < cands.length; k++) {
@@ -2209,7 +2244,7 @@
                 const st = res.stats[mcMetricMode];
                 const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
                 const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
-                ctx.fillStyle = hexToRgba(res.scenario.color, mcPathMode === 'none' ? 0.14 : 0.08);
+                ctx.fillStyle = hexToRgba(res.scenario.color, 0.14);
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
                     const x = xForIdx(i);
@@ -2363,7 +2398,7 @@
         }
     }
 
-    async function redrawMcChart(rebuildBase = true, skipHeavyPaths = false) {
+    function redrawMcChart(rebuildBase = true) {
         const canvas = document.getElementById('mc-chart-canvas');
         const container = document.getElementById('mc-chart-container');
         if (!canvas || !container || container.clientWidth === 0) return;
@@ -2374,8 +2409,6 @@
         }
 
         if (!computedResults.length) {
-            const box = document.getElementById('path-render-status');
-            if (box) { box.classList.add('hidden'); box.classList.remove('inline-flex'); }
             drawEmptyCanvasMessage(
                 canvas,
                 container,
@@ -2385,7 +2418,6 @@
             return;
         }
 
-        const jobId = ++mcPathRenderJobId;
         const dpr = window.devicePixelRatio || 1;
         const width = container.clientWidth;
         const height = container.clientHeight;
@@ -2407,100 +2439,7 @@
         const withdrawAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
 
         drawMcGridAndAxes(octx, layout, ages, withdrawAge);
-
-        const statusText = document.getElementById('path-render-status-text');
-        const setStatusVisible = (show) => {
-            const box = document.getElementById('path-render-status');
-            if (!box) return;
-            box.classList.toggle('hidden', !show);
-            box.classList.toggle('inline-flex', show);
-        };
-
-        const stochastics = visibleResults.filter(r => !r.isDeterministic);
-        if (skipHeavyPaths || mcPathMode === 'none' || stochastics.length === 0) {
-            setStatusVisible(false);
-            drawMcSummaryLayers(octx, layout, visibleResults);
-            compositeMcChartWithOverlay();
-            return;
-        }
-
-        const pathsToDraw = mcPathMode === 'all' ? NUM_TRIALS : parseInt(mcPathMode, 10);
-        const step = Math.max(1, Math.floor(NUM_TRIALS / pathsToDraw));
-        const alpha = mcPathMode === 'all' ? 0.016 : (mcPathMode === '500' ? 0.06 : 0.14);
-
         drawMcSummaryLayers(octx, layout, visibleResults);
-        compositeMcChartWithOverlay();
-
-        const workCanvas = document.createElement('canvas');
-        workCanvas.width = canvas.width;
-        workCanvas.height = canvas.height;
-        const wctx = workCanvas.getContext('2d');
-        wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawMcGridAndAxes(wctx, layout, ages, withdrawAge);
-
-        if (mcPathMode === 'all') {
-            setStatusVisible(true);
-            if (statusText) statusText.textContent = '全10,000試行パスを重ね描き中...';
-        } else {
-            setStatusVisible(false);
-        }
-
-        const { xForIdx, yForVal, pad, plotW, plotH } = layout;
-        const batchCount = mcPathMode === 'all' ? 600 : pathsToDraw;
-
-        wctx.save();
-        wctx.beginPath();
-        wctx.rect(pad.left, pad.top, plotW, plotH);
-        wctx.clip();
-        wctx.lineWidth = 0.8;
-
-        for (let sIdx = 0; sIdx < stochastics.length; sIdx++) {
-            const res = stochastics[sIdx];
-            const np = res.numPoints;
-            const bp = res.balancePaths;
-            const wp = res.withdrawPaths;
-            wctx.strokeStyle = hexToRgba(res.scenario.color, alpha);
-
-            let drawn = 0;
-            for (let t = 0; t < NUM_TRIALS; t += step) {
-                if (drawn % batchCount === 0) {
-                    if (drawn > 0) {
-                        wctx.stroke();
-                        if (jobId !== mcPathRenderJobId) return;
-                        if (mcPathMode === 'all' && statusText) {
-                            const pct = Math.min(99, Math.round(((sIdx + t / NUM_TRIALS) / stochastics.length) * 100));
-                            statusText.textContent = `全10,000試行パス描画中 (${pct}%)...`;
-                        }
-                        await new Promise(resolve => setTimeout(resolve, 0));
-                        if (jobId !== mcPathRenderJobId) return;
-                    }
-                    wctx.beginPath();
-                }
-
-                const base = t * np;
-                for (let i = 0; i < np; i++) {
-                    let val;
-                    if (mcMetricMode === 'balance') val = bp[base + i];
-                    else if (mcMetricMode === 'withdraw') val = wp[base + i];
-                    else val = bp[base + i] + wp[base + i];
-                    const x = xForIdx(i);
-                    const y = yForVal(val);
-                    if (i === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
-                }
-                drawn++;
-            }
-            wctx.stroke();
-        }
-        wctx.restore();
-
-        if (jobId !== mcPathRenderJobId) return;
-        drawMcSummaryLayers(wctx, layout, visibleResults);
-
-        octx.setTransform(1, 0, 0, 1, 0, 0);
-        octx.clearRect(0, 0, mcOffscreenCanvas.width, mcOffscreenCanvas.height);
-        octx.drawImage(workCanvas, 0, 0);
-
-        setStatusVisible(false);
         compositeMcChartWithOverlay();
     }
 
@@ -2824,7 +2763,7 @@
                     if (!mcPinchRaf) {
                         mcPinchRaf = requestAnimationFrame(() => {
                             mcPinchRaf = null;
-                            setMcYZoom(targetZoom, true);
+                            setMcYZoom(targetZoom);
                         });
                     }
                 } else if (e.touches.length === 1 && !mcPinching) {
@@ -2832,24 +2771,16 @@
                 }
             }, { passive: false });
             mcCanvas.addEventListener('touchend', (e) => {
-                if (mcPinching && e.touches.length < 2) {
-                    if (e.touches.length === 0) mcPinching = false;
-                    redrawMcChart(true, false);
-                }
+                if (mcPinching && e.touches.length === 0) mcPinching = false;
             }, { passive: true });
             mcCanvas.addEventListener('touchcancel', () => {
-                if (mcPinching) {
-                    mcPinching = false;
-                    redrawMcChart(true, false);
-                }
+                mcPinching = false;
             }, { passive: true });
             mcCanvas.addEventListener('wheel', (e) => {
                 if (!e.ctrlKey && !e.metaKey) return;
                 e.preventDefault();
                 const factor = Math.exp(-e.deltaY * 0.004);
-                setMcYZoom(mcYZoom * factor, true);
-                clearTimeout(mcZoomCommitTimer);
-                mcZoomCommitTimer = setTimeout(() => redrawMcChart(true, false), 160);
+                setMcYZoom(mcYZoom * factor);
             }, { passive: false });
         }
 
